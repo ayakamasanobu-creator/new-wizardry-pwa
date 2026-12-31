@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WIZARDRY: 狂王の試練場</title>
+    <meta name="description" content="狂王の試練場を冒険する、オートマップ対応のクラシックRPG。">
+    <meta name="theme-color" content="#090d16">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="WIZARDRY">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="stylesheet" href="./styles.css">
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-bg: rgba(17, 24, 39, 0.85);
+            --accent-gold: #f59e0b;
+            --accent-gold-light: #fbbf24;
+            --border-subtle: rgba(148, 163, 184, 0.2);
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1e293b 0%, #090d16 70%);
+            color: #f1f5f9;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-title {
+            font-family: Georgia, 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+        }
+
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+            border-radius: 1rem;
+        }
+
+        .wiz-btn {
+            background: linear-gradient(180deg, rgba(51, 65, 85, 0.85) 0%, rgba(30, 41, 59, 0.95) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            color: #f8fafc;
+            border-radius: 0.75rem;
+            padding: 0.6rem 0.9rem;
+            font-weight: 600;
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .wiz-btn:hover:not(:disabled) {
+            border-color: var(--accent-gold);
+            background: linear-gradient(180deg, rgba(71, 85, 105, 0.95) 0%, rgba(51, 65, 85, 1) 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+        }
+
+        .wiz-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .wiz-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .wiz-btn-gold {
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            border-color: #fde68a;
+            color: #0f172a;
+        }
+        .wiz-btn-gold:hover:not(:disabled) {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            color: #0f172a;
+        }
+
+        .wiz-btn-danger {
+            background: linear-gradient(180deg, rgba(153, 27, 27, 0.9) 0%, rgba(127, 29, 29, 0.95) 100%);
+            border-color: rgba(248, 113, 113, 0.4);
+            color: #fef2f2;
+        }
+
+        .wiz-btn-success {
+            background: linear-gradient(180deg, rgba(21, 128, 61, 0.9) 0%, rgba(20, 83, 45, 0.95) 100%);
+            border-color: rgba(74, 222, 128, 0.4);
+            color: #f0fdf4;
+        }
+
+        /* ステータスカラー */
+        .status-ok { color: #4ade80; }
+        .status-poison { color: #c084fc; }
+        .status-paralyzed { color: #facc15; }
+        .status-stoned { color: #94a3b8; }
+        .status-dead { color: #f87171; }
+        .status-ashes { color: #dc2626; }
+        .status-lost { color: #64748b; }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.6); }
+
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .animate-pulse-subtle { animation: pulse-subtle 1.5s infinite; }
+
+        /* 戦闘ヒットシェイク */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .shake { animation: shake 0.25s ease-in-out; }
+    </style>
+</head>
+<body class="p-2 md:p-4 max-w-4xl mx-auto flex flex-col gap-2.5">
+
+    <!-- ヘッダー -->
+    <header class="glass-panel px-4 py-2.5 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <span class="text-amber-400 text-lg">⚔</span>
+            <div>
+                <h1 class="font-title font-bold text-sm md:text-base tracking-wider text-amber-300 leading-tight">WIZARDRY #1</h1>
+                <p class="text-[10px] text-slate-400 leading-none">狂王の試練場 - Modern Edition</p>
+            </div>
+        </div>
+        <div id="location-display" class="text-xs md:text-sm font-semibold px-3 py-1 rounded-full bg-slate-800/80 border border-slate-600/50 text-amber-200">
+            城塞 (CASTLE)
+        </div>
+    </header>
+
+    <button id="pwa-install-button" hidden class="wiz-btn wiz-btn-gold self-end text-[11px] px-3 py-1.5 shadow-lg" type="button">アプリをインストール</button>
+
+    <!-- メインビューポート -->
+    <main id="main-viewport" class="flex-grow flex flex-col gap-2.5 min-h-[340px]">
+        <!-- 動的描画エリア -->
+    </main>
+
+    <!-- メッセージログ -->
+    <section class="glass-panel px-3 py-2 h-24 md:h-28 overflow-y-auto flex flex-col justify-end text-xs md:text-sm" id="message-box">
+        <div id="message-log" class="space-y-1"></div>
+    </section>
+
+    <!-- パーティステータスカード（モダン・レスポンシブ） -->
+    <section class="glass-panel p-2">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1.5" id="party-status-grid">
+            <!-- 6人分のカード -->
+        </div>
+    </section>
+
+    <!-- モーダル -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-3">
+        <div class="glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 md:p-5 border-amber-500/30" id="modal-content">
+            <!-- モーダルの中身 -->
+        </div>
+    </div>
+
+<script>
+/**
+ * WIZARDRY #1 - Modern Edition
+ * 現代的なUI/UX（オートマップ、ワンクリック扉開放、HPバー、おまかせ戦闘、リッチ3D描画）
+ */
+
+// ==========================================
+// 1. サウンドエフェクト (Web Audio API)
+// ==========================================
+const AudioSys = {
+    ctx: null,
+    muted: false,
+    init() {
+        if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    },
+    playTone(freq, type, duration, vol = 0.08) {
+        if (this.muted) return;
+        try {
+            this.init();
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+    },
+    step() { this.playTone(130, 'triangle', 0.04, 0.05); },
+    bump() { this.playTone(75, 'sawtooth', 0.12, 0.1); },
+    door() { this.playTone(220, 'triangle', 0.09, 0.08); setTimeout(() => this.playTone(165, 'triangle', 0.14, 0.08), 70); },
+    hit() { this.playTone(190, 'sawtooth', 0.08, 0.12); setTimeout(() => this.playTone(95, 'square', 0.12, 0.12), 45); },
+    miss() { this.playTone(380, 'sine', 0.07, 0.04); },
+    spell() {
+        [440, 554, 659, 880].forEach((f, i) => setTimeout(() => this.playTone(f, 'sine', 0.12, 0.07), i * 55));
+    },
+    damage() { this.playTone(110, 'sawtooth', 0.22, 0.15); },
+    trap() {
+        [300, 210, 130, 70].forEach((f, i) => setTimeout(() => this.playTone(f, 'sawtooth', 0.14, 0.15), i * 65));
+    },
+    levelUp() {
+        [261, 329, 392, 523, 659, 783].forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', 0.16, 0.1), i * 85));
+    }
+};
+
+// ==========================================
+// 2. ゲームデータ定義
+// ==========================================
+const CLASSES = {
+    FIG: { name: '戦士', code: 'FIG', hpDie: 10, req: { str: 11 } },
+    MAG: { name: '魔術師', code: 'MAG', hpDie: 4, req: { int: 11 } },
+    PRI: { name: '僧侶', code: 'PRI', hpDie: 8, req: { pie: 11 } },
+    THI: { name: '盗賊', code: 'THI', hpDie: 6, req: { agi: 11 } },
+    BIS: { name: '司教', code: 'BIS', hpDie: 6, req: { int: 12, pie: 12 } },
+    SAM: { name: '侍', code: 'SAM', hpDie: 8, req: { str: 15, int: 11, pie: 10, vit: 14, agi: 10 } },
+    LOR: { name: '君主', code: 'LOR', hpDie: 10, req: { str: 15, int: 12, pie: 12, vit: 15, agi: 14, luc: 15 } },
+    NIN: { name: '忍者', code: 'NIN', hpDie: 6, req: { str: 17, int: 17, pie: 17, vit: 17, agi: 17, luc: 17 } }
+};
+
+const SPELLS = {
+    HALITO: { name: 'ハリト', type: 'MAGE', lv: 1, target: 'SINGLE', desc: '敵1体に1〜8ダメージ' },
+    MOGREF: { name: 'モグレフ', type: 'MAGE', lv: 1, target: 'SELF', desc: '術者のAC-2' },
+    KATINO: { name: 'カティノ', type: 'MAGE', lv: 1, target: 'GROUP', desc: '敵1グループを睡眠' },
+    DUMAPIC: { name: 'デュマピック', type: 'MAGE', lv: 1, target: 'CAMP', desc: '現在座標・方角を確認' },
+    DILTO: { name: 'ディルト', type: 'MAGE', lv: 2, target: 'GROUP', desc: '敵のAC+2' },
+    SOPIC: { name: 'ソピック', type: 'MAGE', lv: 2, target: 'SELF', desc: '術者のAC-4' },
+    MAHALITO: { name: 'マハリト', type: 'MAGE', lv: 3, target: 'GROUP', desc: '敵全体に4〜24ダメージ' },
+    MOLITO: { name: 'モリト', type: 'MAGE', lv: 3, target: 'GROUP', desc: '敵全体に3〜18ダメージ' },
+    DALTO: { name: 'ダルト', type: 'MAGE', lv: 4, target: 'GROUP', desc: '敵全体に6〜36ダメージ' },
+    LAHALITO: { name: 'ラハリト', type: 'MAGE', lv: 4, target: 'GROUP', desc: '敵全体に6〜36ダメージ' },
+    MADALTO: { name: 'マダルト', type: 'MAGE', lv: 5, target: 'GROUP', desc: '敵全体に8〜64ダメージ' },
+    TILTOWAIT: { name: 'ティルトウェイト', type: 'MAGE', lv: 7, target: 'ALL', desc: '敵全体に10〜150ダメージ' },
+
+    DIOS: { name: 'ディオス', type: 'PRIEST', lv: 1, target: 'ALLY', desc: '味方1人のHPを1〜8回復' },
+    BADIOS: { name: 'バディオス', type: 'PRIEST', lv: 1, target: 'SINGLE', desc: '敵1体に1〜8ダメージ' },
+    MILWA: { name: 'ミルワ', type: 'PRIEST', lv: 1, target: 'CAMP', desc: '魔法の明かりを灯す' },
+    KALKI: { name: 'カルキ', type: 'PRIEST', lv: 1, target: 'PARTY', desc: '味方全員のAC-1' },
+    MATU: { name: 'マツ', type: 'PRIEST', lv: 2, target: 'PARTY', desc: '味方全員のAC-2' },
+    MONTINO: { name: 'モンティノ', type: 'PRIEST', lv: 2, target: 'GROUP', desc: '敵の呪文を封じる' },
+    DIAL: { name: 'ディアル', type: 'PRIEST', lv: 3, target: 'ALLY', desc: '味方1人のHPを2〜16回復' },
+    LATUMOFIS: { name: 'ラツモフィス', type: 'PRIEST', lv: 3, target: 'ALLY', desc: '毒を治療する' },
+    DIALMA: { name: 'ディアルマ', type: 'PRIEST', lv: 4, target: 'ALLY', desc: '味方1人のHPを3〜24回復' },
+    BADIALMA: { name: 'バディアルマ', type: 'PRIEST', lv: 4, target: 'SINGLE', desc: '敵1体に3〜24ダメージ' },
+    MADI: { name: 'マディ', type: 'PRIEST', lv: 6, target: 'ALLY', desc: 'HP全快＋状態異常回復' }
+};
+
+const ITEMS = {
+    DAGGER: { name: 'ダガー', unid: 'たんけん', type: 'WEAPON', dmg: [1, 4], hit: 0, price: 5, classes: ['FIG','MAG','THI','BIS','SAM','LOR','NIN'] },
+    SHORT_SWORD: { name: 'ショートソード', unid: 'みじかいけん', type: 'WEAPON', dmg: [1, 6], hit: 1, price: 15, classes: ['FIG','THI','SAM','LOR','NIN'] },
+    LONG_SWORD: { name: 'ロングソード', unid: 'ながいけん', type: 'WEAPON', dmg: [1, 8], hit: 2, price: 25, classes: ['FIG','SAM','LOR','NIN'] },
+    MACE: { name: 'メイス', unid: 'こんぼう', type: 'WEAPON', dmg: [2, 4], hit: 1, price: 30, classes: ['FIG','PRI','BIS','SAM','LOR','NIN'] },
+    STAFF: { name: 'スタッフ', unid: 'つえ', type: 'WEAPON', dmg: [1, 5], hit: 0, price: 10, classes: ['FIG','MAG','PRI','THI','BIS','SAM','LOR','NIN'] },
+    LONG_SWORD_1: { name: 'ロングソード+1', unid: 'ながいけん', type: 'WEAPON', dmg: [2, 9], hit: 3, price: 500, classes: ['FIG','SAM','LOR','NIN'] },
+    MACE_1: { name: 'メイス+1', unid: 'こんぼう', type: 'WEAPON', dmg: [3, 5], hit: 2, price: 600, classes: ['FIG','PRI','BIS','SAM','LOR','NIN'] },
+    SLAYER_SWORD: { name: 'カシナートの剣', unid: 'すごいけん', type: 'WEAPON', dmg: [4, 12], hit: 5, price: 15000, classes: ['FIG','SAM','LOR','NIN'] },
+    MURAMASA: { name: '村正', unid: 'かたな', type: 'WEAPON', dmg: [10, 50], hit: 8, price: 100000, classes: ['SAM'] },
+
+    ROBES: { name: 'ローブ', unid: 'ぬののふく', type: 'ARMOR', ac: 1, price: 15, classes: ['FIG','MAG','PRI','THI','BIS','SAM','LOR','NIN'] },
+    LEATHER: { name: 'レザーアーマー', unid: 'かわのよろい', type: 'ARMOR', ac: 2, price: 50, classes: ['FIG','PRI','THI','BIS','SAM','LOR','NIN'] },
+    CHAIN_MAIL: { name: 'チェインメイル', unid: 'くさりかたびら', type: 'ARMOR', ac: 3, price: 90, classes: ['FIG','PRI','SAM','LOR','NIN'] },
+    BREAST_PLATE: { name: 'ブレストプレート', unid: 'むねあて', type: 'ARMOR', ac: 4, price: 200, classes: ['FIG','PRI','SAM','LOR'] },
+    PLATE_MAIL: { name: 'プレートメイル', unid: 'てつのよろい', type: 'ARMOR', ac: 5, price: 750, classes: ['FIG','SAM','LOR'] },
+    PLATE_MAIL_1: { name: 'プレートメイル+1', unid: 'てつのよろい', type: 'ARMOR', ac: 6, price: 2500, classes: ['FIG','SAM','LOR'] },
+    LORDS_GARB: { name: '君主の聖服', unid: 'せいふく', type: 'ARMOR', ac: 10, price: 50000, classes: ['LOR'] },
+
+    SMALL_SHIELD: { name: 'スモールシールド', unid: 'ちいさなたて', type: 'SHIELD', ac: 1, price: 20, classes: ['FIG','PRI','THI','SAM','LOR'] },
+    LARGE_SHIELD: { name: 'ラージシールド', unid: 'おおきなたて', type: 'SHIELD', ac: 2, price: 40, classes: ['FIG','PRI','SAM','LOR'] },
+    HELM: { name: '兜', unid: 'ぼうし', type: 'HELM', ac: 1, price: 100, classes: ['FIG','SAM','LOR'] },
+    GLOVES: { name: '鉄の小手', unid: 'てぶくろ', type: 'GLOVES', ac: 1, price: 150, classes: ['FIG','SAM','LOR'] },
+
+    POTION_DIOS: { name: '傷薬', unid: 'くすりびん', type: 'ITEM', effect: 'HEAL_DIOS', price: 50, classes: ['FIG','MAG','PRI','THI','BIS','SAM','LOR','NIN'] },
+    POTION_LATUM: { name: '毒消し', unid: 'くすりびん', type: 'ITEM', effect: 'CURE_POISON', price: 40, classes: ['FIG','MAG','PRI','THI','BIS','SAM','LOR','NIN'] },
+    AMULET_WERDNA: { name: 'ワードナの魔除け', unid: 'まよけ', type: 'KEY', ac: 5, price: 0, classes: ['FIG','MAG','PRI','THI','BIS','SAM','LOR','NIN'] }
+};
+
+const MONSTERS = [
+    { id: 'BUBBLY_SLIME', name: 'バブリースライム', unid: 'スライム', icon: '🟢', floor: 1, hp: [2, 6], ac: 10, exp: 60, gold: [10, 25], atk: [[1, 2]], spells: [] },
+    { id: 'ORC', name: 'オーク', unid: 'こびと', icon: '👹', floor: 1, hp: [3, 10], ac: 8, exp: 115, gold: [15, 35], atk: [[1, 4]], spells: [] },
+    { id: 'KOBOLD', name: 'コボルド', unid: 'いぬおとこ', icon: '🐺', floor: 1, hp: [3, 8], ac: 8, exp: 100, gold: [12, 30], atk: [[1, 4]], spells: [] },
+    { id: 'UNDEAD_KOBOLD', name: 'アンデッドコボルド', unid: 'がいこつ', icon: '💀', floor: 1, hp: [5, 14], ac: 7, exp: 170, gold: [20, 45], atk: [[1, 6]], spells: [] },
+    { id: 'ROGUE', name: 'ローグ', unid: 'おとこ', icon: '🗡️', floor: 1, hp: [6, 16], ac: 6, exp: 220, gold: [25, 65], atk: [[1, 6]], spells: [] },
+    { id: 'BUSHWACKER', name: 'ブッシュワッカー', unid: 'おとこ', icon: '🧙', floor: 1, hp: [8, 20], ac: 5, exp: 300, gold: [35, 85], atk: [[1, 8]], spells: ['HALITO'] },
+    { id: 'MURPHY', name: 'マーフィーズゴースト', unid: 'ゆうれい', icon: '👻', floor: 1, hp: [30, 60], ac: -3, exp: 4450, gold: [20, 50], atk: [[1, 4]], spells: [], fixed: true },
+
+    { id: 'CREEPING_COIN', name: 'クリーピングコイン', unid: 'きんか', icon: '🪙', floor: 2, hp: [1, 4], ac: 4, exp: 340, gold: [60, 160], atk: [[1, 2]], spells: [], breath: true },
+    { id: 'ZOMBIE', name: 'ゾンビ', unid: 'しりょう', icon: '🧟', floor: 2, hp: [10, 25], ac: 7, exp: 370, gold: [15, 45], atk: [[1, 6]], special: 'PARALYZE' },
+    { id: 'HIGHWAYMAN', name: 'ハイウェイマン', unid: 'おとこ', icon: '🥷', floor: 2, hp: [12, 28], ac: 4, exp: 500, gold: [45, 130], atk: [[1, 8], [1, 8]], spells: [] },
+    { id: 'GAS_CLOUD', name: 'ガスクラウド', unid: 'くも', icon: '☁️', floor: 2, hp: [10, 24], ac: 5, exp: 420, gold: [0, 15], atk: [[1, 6]], special: 'POISON' },
+    { id: 'LV3_MAGE', name: 'レベル3メイジ', unid: 'まほうつかい', icon: '🔮', floor: 2, hp: [12, 22], ac: 6, exp: 650, gold: [60, 160], atk: [[1, 4]], spells: ['MAHALITO', 'KATINO'] },
+
+    { id: 'VORPAL_BUNNY', name: 'ボーパルバニー', unid: 'うさぎ', icon: '🐇', floor: 3, hp: [15, 30], ac: 2, exp: 1000, gold: [40, 100], atk: [[1, 6]], special: 'CRITICAL' },
+    { id: 'WRAITH', name: 'レイス', unid: 'かげ', icon: '👤', floor: 3, hp: [20, 40], ac: 2, exp: 1300, gold: [90, 220], atk: [[1, 8]], special: 'PARALYZE' },
+    { id: 'FIRE_DRAGON', name: 'ファイアドラゴン', unid: 'りゅう', icon: '🐉', floor: 3, hp: [45, 80], ac: 0, exp: 3400, gold: [350, 900], atk: [[2, 10], [2, 10]], breath: true },
+    { id: 'WERDNA', name: '狂王の魔術師 ワードナ', unid: 'まどうし', icon: '👑', floor: 3, hp: [120, 150], ac: -4, exp: 15000, gold: [5000, 10000], atk: [[3, 12]], spells: ['TILTOWAIT', 'MADALTO', 'LAHALITO'], boss: true }
+];
+
+const MAPS = {
+    1: [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,4,0,0,2,0,0,0,1,0,0,0,2,0,9,1],
+        [1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1],
+        [1,0,1,0,0,0,1,0,2,0,1,0,0,0,0,1],
+        [1,2,1,0,1,1,1,1,1,0,1,0,1,1,0,1],
+        [1,0,0,0,0,0,0,6,0,0,0,0,1,0,0,1],
+        [1,1,1,2,1,1,1,0,1,1,1,2,1,0,1,1],
+        [1,0,0,0,1,7,7,7,1,0,0,0,0,0,0,1],
+        [1,0,1,0,1,7,5,7,1,0,1,1,1,1,0,1],
+        [1,0,1,0,2,7,7,7,2,0,1,0,0,2,0,1],
+        [1,0,1,1,1,1,1,1,1,0,1,0,1,1,0,1],
+        [1,0,0,0,0,0,2,0,0,0,0,0,1,0,0,1],
+        [1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,1],
+        [1,0,0,2,0,0,1,0,0,0,2,0,0,0,0,1],
+        [1,0,1,1,1,0,3,0,1,0,1,1,1,1,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ],
+    2: [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,2,0,0,0,0,0,2,0,0,0,5,1],
+        [1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,1],
+        [1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,1],
+        [1,0,1,0,1,1,1,2,1,0,1,1,1,1,0,1],
+        [1,0,0,0,1,4,0,0,1,0,1,8,0,0,0,1],
+        [1,1,1,2,1,1,1,0,1,0,1,1,1,2,1,1],
+        [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+        [1,0,1,1,1,0,1,1,1,6,1,1,1,1,0,1],
+        [1,0,1,0,0,0,2,0,0,0,2,0,0,1,0,1],
+        [1,0,1,0,1,1,1,1,1,0,1,1,0,1,0,1],
+        [1,0,2,0,1,7,7,7,1,0,1,0,0,2,0,1],
+        [1,0,1,0,1,7,0,7,2,0,1,0,1,1,0,1],
+        [1,0,1,0,1,7,7,7,1,0,0,0,1,0,0,1],
+        [1,0,0,0,0,0,0,0,1,1,1,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ],
+    3: [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,4,0,0,2,0,0,0,1,0,0,0,0,0,0,1],
+        [1,1,1,0,1,1,1,0,1,0,1,1,1,1,0,1],
+        [1,0,0,0,1,0,0,0,2,0,1,7,7,1,0,1],
+        [1,0,1,1,1,0,1,1,1,0,1,7,7,2,0,1],
+        [1,0,0,0,0,0,1,10,1,0,1,1,1,1,0,1],
+        [1,1,1,1,1,0,1,2,1,0,0,0,0,0,0,1],
+        [1,0,0,0,2,0,0,0,1,1,1,2,1,1,0,1],
+        [1,0,1,1,1,1,1,0,0,0,0,0,0,1,0,1],
+        [1,0,1,6,0,0,1,1,1,1,1,1,0,1,0,1],
+        [1,0,1,0,1,0,2,0,0,0,0,2,0,1,0,1],
+        [1,0,2,0,1,0,1,0,1,1,1,1,0,1,0,1],
+        [1,0,1,0,1,0,1,0,1,8,0,0,0,1,0,1],
+        [1,0,1,0,0,0,1,0,1,1,1,1,0,0,0,1],
+        [1,0,0,0,1,0,0,0,0,0,0,0,0,1,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ]
+};
+
+// ==========================================
+// 3. ゲーム状態管理 (オートマップ機能追加)
+// ==========================================
+let GameState = {
+    location: 'CASTLE',
+    roster: [],
+    party: [],
+    shopStock: {
+        DAGGER: 10, SHORT_SWORD: 5, LONG_SWORD: 3, MACE: 5, STAFF: 10,
+        ROBES: 10, LEATHER: 5, CHAIN_MAIL: 3, BREAST_PLATE: 2, PLATE_MAIL: 1,
+        SMALL_SHIELD: 5, LARGE_SHIELD: 3, HELM: 3, GLOVES: 3,
+        POTION_DIOS: 10, POTION_LATUM: 10
+    },
+    maze: {
+        floor: 1,
+        x: 1,
+        y: 1,
+        dir: 1,
+        light: 0,
+        stepCount: 0,
+        explored: { 1: {}, 2: {}, 3: {} } // オートマップ用踏破記録
+    },
+    combat: { enemies: [], commands: [], isBoss: false },
+    chest: { trap: null, identified: false, identifiedTrapName: '未調査', gold: 0, items: [] }
+};
+
+function markExplored(floor, x, y) {
+    if (!GameState.maze.explored[floor]) GameState.maze.explored[floor] = {};
+    // 現在地と周囲1マスをオートマップに記録
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx >= 0 && nx < 16 && ny >= 0 && ny < 16) {
+                GameState.maze.explored[floor][`${nx},${ny}`] = true;
+            }
+        }
+    }
+}
+
+function initDefaultRoster() {
+    const createChar = (name, align, cls, stats, hp, equipIds) => {
+        const char = {
+            id: Date.now() + Math.random(),
+            name, align, class: cls,
+            lv: 1, exp: 0, gold: 150, age: 18,
+            hp, maxHp: hp, baseAc: 10, status: 'OK', stats,
+            spells: { mage: [0,0,0,0,0,0,0], priest: [0,0,0,0,0,0,0] },
+            maxSpells: { mage: [0,0,0,0,0,0,0], priest: [0,0,0,0,0,0,0] },
+            knownSpells: [], inventory: [], rip: 0, kills: 0
+        };
+        if (cls === 'MAG' || cls === 'BIS') {
+            char.maxSpells.mage[0] = 2; char.spells.mage[0] = 2;
+            char.knownSpells.push('HALITO', 'KATINO', 'DUMAPIC');
+        }
+        if (cls === 'PRI' || cls === 'BIS') {
+            char.maxSpells.priest[0] = 2; char.spells.priest[0] = 2;
+            char.knownSpells.push('DIOS', 'MILWA', 'KALKI');
+        }
+        equipIds.forEach(id => char.inventory.push({ itemId: id, identified: true, equipped: true }));
+        recalcCharStats(char);
+        return char;
+    };
+
+    GameState.roster = [
+        createChar('ALEX', 'G', 'FIG', { str: 16, int: 9, pie: 10, vit: 15, agi: 12, luc: 10 }, 16, ['LONG_SWORD', 'CHAIN_MAIL', 'SMALL_SHIELD']),
+        createChar('GANDALF', 'G', 'FIG', { str: 15, int: 10, pie: 9, vit: 14, agi: 11, luc: 11 }, 14, ['SHORT_SWORD', 'LEATHER', 'SMALL_SHIELD']),
+        createChar('VALKYRIE', 'N', 'PRI', { str: 12, int: 11, pie: 16, vit: 13, agi: 10, luc: 12 }, 12, ['MACE', 'LEATHER']),
+        createChar('BILBO', 'N', 'THI', { str: 10, int: 12, pie: 9, vit: 11, agi: 17, luc: 15 }, 10, ['DAGGER', 'LEATHER']),
+        createChar('MERLIN', 'G', 'MAG', { str: 8, int: 17, pie: 11, vit: 10, agi: 13, luc: 12 }, 8, ['STAFF', 'ROBES']),
+        createChar('ELROND', 'G', 'BIS', { str: 10, int: 14, pie: 14, vit: 11, agi: 11, luc: 12 }, 10, ['STAFF', 'ROBES'])
+    ];
+    GameState.party = [0, 1, 2, 3, 4, 5];
+}
+
+// ==========================================
+// 4. ユーティリティ & ステータスカード描画
+// ==========================================
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function logMsg(text, colorClass = 'text-slate-200') {
+    const logEl = document.getElementById('message-log');
+    const div = document.createElement('div');
+    div.className = `leading-snug ${colorClass}`;
+    div.textContent = text;
+    logEl.appendChild(div);
+    const box = document.getElementById('message-box');
+    box.scrollTop = box.scrollHeight;
+}
+
+function getPartyMembers() { return GameState.party.map(idx => GameState.roster[idx]); }
+
+function recalcCharStats(char) {
+    let ac = 10;
+    if (char.class === 'NIN' && !char.inventory.some(i => i.equipped)) {
+        ac = 10 - Math.floor(char.lv / 3) - 2;
+    }
+    char.inventory.forEach(inv => {
+        if (inv.equipped && ITEMS[inv.itemId] && ITEMS[inv.itemId].ac) ac -= ITEMS[inv.itemId].ac;
+    });
+    if (char.stats.agi >= 15) ac -= (char.stats.agi - 14);
+    char.ac = ac;
+}
+
+function renderPartyBar() {
+    const grid = document.getElementById('party-status-grid');
+    grid.innerHTML = '';
+    const members = getPartyMembers();
+
+    for (let i = 0; i < 6; i++) {
+        const card = document.createElement('div');
+        if (i < members.length) {
+            const c = members[i];
+            recalcCharStats(c);
+            const hpPct = Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100));
+            const barColor = hpPct > 50 ? 'bg-emerald-500' : (hpPct > 25 ? 'bg-amber-500' : 'bg-rose-500');
+            let statusText = `LV${c.lv}`;
+            let statusClass = 'status-ok';
+            if (c.status !== 'OK') { statusText = c.status; statusClass = `status-${c.status.toLowerCase()}`; }
+
+            card.className = 'bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/80 rounded-xl p-2 cursor-pointer transition flex flex-col justify-between';
+            card.innerHTML = `
+                <div class="flex justify-between items-center text-[11px]">
+                    <span class="font-bold text-slate-100 truncate">${c.name}</span>
+                    <span class="text-[9px] text-slate-400 font-semibold">${c.class}</span>
+                </div>
+                <div class="flex justify-between items-center text-[10px] mt-1">
+                    <span class="text-slate-300">HP ${c.hp}/${c.maxHp}</span>
+                    <span class="font-bold ${statusClass}">${statusText}</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-1">
+                    <div class="${barColor} h-full transition-all duration-300" style="width:${hpPct}%"></div>
+                </div>
+            `;
+            card.onclick = () => openCharSheet(c);
+        } else {
+            card.className = 'bg-slate-900/40 border border-dashed border-slate-700/50 rounded-xl p-2 flex items-center justify-center text-[10px] text-slate-600';
+            card.textContent = 'EMPTY';
+        }
+        grid.appendChild(card);
+    }
+}
+
+function saveGame() {
+    try { localStorage.setItem('wiz1_modern_save', JSON.stringify(GameState)); } catch (e) {}
+}
+
+function loadGame() {
+    try {
+        const data = localStorage.getItem('wiz1_modern_save');
+        if (data) { GameState = JSON.parse(data); return true; }
+    } catch (e) {}
+    return false;
+}
+
+// ==========================================
+// 5. 城塞 & 各施設 UI
+// ==========================================
+function setLocation(loc) {
+    GameState.location = loc;
+    const locNames = {
+        CASTLE: '城塞 (CASTLE)',
+        TAVERN: 'ギルガメッシュの酒場',
+        INN: '冒険者の宿屋',
+        SHOP: 'ボルタック商店',
+        TEMPLE: 'カント寺院',
+        TRAINING: '訓練場',
+        MAZE: `地下迷宮 B${GameState.maze.floor}F`,
+        COMBAT: '戦闘中 (ENCOUNTER)',
+        CHEST: '宝箱 (TREASURE)'
+    };
+    document.getElementById('location-display').textContent = locNames[loc] || loc;
+    saveGame();
+    renderMainViewport();
+    renderPartyBar();
+}
+
+function renderMainViewport() {
+    const vp = document.getElementById('main-viewport');
+    vp.innerHTML = '';
+    switch (GameState.location) {
+        case 'CASTLE': renderCastle(vp); break;
+        case 'TAVERN': renderTavern(vp); break;
+        case 'INN': renderInn(vp); break;
+        case 'SHOP': renderShop(vp); break;
+        case 'TEMPLE': renderTemple(vp); break;
+        case 'TRAINING': renderTraining(vp); break;
+        case 'MAZE': renderMaze(vp); break;
+        case 'COMBAT': renderCombat(vp); break;
+        case 'CHEST': renderChest(vp); break;
+    }
+}
+
+function renderCastle(vp) {
+    vp.innerHTML = `
+        <div class="glass-panel p-5 flex-grow flex flex-col justify-between">
+            <div class="text-center mb-4">
+                <h2 class="font-title text-2xl md:text-3xl font-extrabold text-amber-400 tracking-wide">THE CASTLE OF TREBOR</h2>
+                <p class="text-xs md:text-sm text-slate-300 mt-1">地下3階に潜む悪の魔導師ワードナを討伐し、「ワードナの魔除け」を奪還せよ。</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 my-auto">
+                <button class="wiz-btn flex items-center gap-3 text-left" onclick="setLocation('TAVERN')">
+                    <span class="text-xl">🍺</span><div><div class="text-sm font-bold">ギルガメッシュの酒場</div><div class="text-[10px] text-slate-400">パーティ編成・資金集約</div></div>
+                </button>
+                <button class="wiz-btn flex items-center gap-3 text-left" onclick="setLocation('INN')">
+                    <span class="text-xl">🛏️</span><div><div class="text-sm font-bold">冒険者の宿屋</div><div class="text-[10px] text-slate-400">回復・レベルアップ</div></div>
+                </button>
+                <button class="wiz-btn flex items-center gap-3 text-left" onclick="setLocation('SHOP')">
+                    <span class="text-xl">🛡️</span><div><div class="text-sm font-bold">ボルタック商店</div><div class="text-[10px] text-slate-400">武具の売買・アイテム鑑定</div></div>
+                </button>
+                <button class="wiz-btn flex items-center gap-3 text-left" onclick="setLocation('TEMPLE')">
+                    <span class="text-xl">⛪</span><div><div class="text-sm font-bold">カント寺院</div><div class="text-[10px] text-slate-400">状態異常の治療・蘇生</div></div>
+                </button>
+                <button class="wiz-btn flex items-center gap-3 text-left" onclick="setLocation('TRAINING')">
+                    <span class="text-xl">📜</span><div><div class="text-sm font-bold">訓練場</div><div class="text-[10px] text-slate-400">新規冒険者の登録</div></div>
+                </button>
+                <button class="wiz-btn wiz-btn-gold flex items-center gap-3 text-left" onclick="enterMaze()">
+                    <span class="text-xl">🗝️</span><div><div class="text-sm font-bold">地下迷宮へ入る</div><div class="text-[10px] text-amber-950 font-semibold">オートマップ対応・探索開始</div></div>
+                </button>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-700/60 flex justify-between items-center text-[11px] text-slate-400">
+                <span>※下部カードタップで装備・呪文確認</span>
+                <button class="hover:text-rose-400 underline transition" onclick="resetGameConfirm()">データ初期化</button>
+            </div>
+        </div>
+    `;
+}
+
+function resetGameConfirm() {
+    openModal(`
+        <h2 class="text-lg font-bold mb-2 text-rose-400">データの初期化</h2>
+        <p class="text-sm text-slate-300 mb-4">セーブデータをすべて消去し、最初からやり直しますか？</p>
+        <div class="flex gap-2">
+            <button class="wiz-btn wiz-btn-danger flex-1" onclick="localStorage.removeItem('wiz1_modern_save'); location.reload();">初期化する</button>
+            <button class="wiz-btn flex-1" onclick="closeModal()">キャンセル</button>
+        </div>
+    `);
+}
+
+function renderTavern(vp) {
+    let html = `
+        <div class="glass-panel p-4 flex-grow flex flex-col">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-3">
+                <h2 class="text-lg font-bold text-amber-300">🍺 ギルガメッシュの酒場</h2>
+                <button class="wiz-btn text-xs py-1" onclick="setLocation('CASTLE')">戻る</button>
+            </div>
+            <div class="space-y-1.5 overflow-y-auto flex-grow max-h-64">
+    `;
+    GameState.roster.forEach((c, idx) => {
+        const inParty = GameState.party.includes(idx);
+        html += `
+            <div class="flex justify-between items-center bg-slate-800/60 border border-slate-700/50 rounded-lg px-3 py-2 text-sm">
+                <div>
+                    <span class="font-bold">${c.name}</span>
+                    <span class="text-xs text-slate-400 ml-1">LV${c.lv} ${c.align}-${c.class} (${c.status})</span>
+                </div>
+                ${inParty
+                    ? `<button class="wiz-btn wiz-btn-danger text-xs py-1 px-2.5" onclick="removeFromParty(${idx})">外す</button>`
+                    : `<button class="wiz-btn wiz-btn-success text-xs py-1 px-2.5" onclick="addToParty(${idx})">加える</button>`
+                }
+            </div>
+        `;
+    });
+    html += `
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-700 flex justify-between items-center">
+                <button class="wiz-btn text-xs py-1.5" onclick="poolGold()">💰 所持金を1人に集める</button>
+                <span class="text-xs text-slate-400">編成中 ${GameState.party.length}/6 名</span>
+            </div>
+        </div>
+    `;
+    vp.innerHTML = html;
+}
+
+function addToParty(idx) {
+    if (GameState.party.length >= 6) { logMsg('パーティは満員です。', 'text-rose-400'); return; }
+    const cand = GameState.roster[idx];
+    const members = getPartyMembers();
+    if ((cand.align === 'G' && members.some(m => m.align === 'E')) || (cand.align === 'E' && members.some(m => m.align === 'G'))) {
+        logMsg('善(G)と悪(E)の性格は同じパーティを組めません。', 'text-rose-400'); return;
+    }
+    GameState.party.push(idx);
+    logMsg(`${cand.name} がパーティに加わった。`);
+    setLocation('TAVERN');
+}
+function removeFromParty(idx) {
+    GameState.party = GameState.party.filter(i => i !== idx);
+    logMsg(`${GameState.roster[idx].name} を外した。`);
+    setLocation('TAVERN');
+}
+function poolGold() {
+    const members = getPartyMembers();
+    if (!members.length) return;
+    let total = 0;
+    members.forEach(m => { total += m.gold; m.gold = 0; });
+    members[0].gold = total;
+    logMsg(`全員の所持金(${total}GP)を ${members[0].name} に集約しました。`, 'text-amber-300');
+    saveGame();
+}
+
+function renderInn(vp) {
+    const members = getPartyMembers();
+    let html = `
+        <div class="glass-panel p-4 flex-grow flex flex-col">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-3">
+                <h2 class="text-lg font-bold text-amber-300">🛏️ 冒険者の宿屋</h2>
+                <button class="wiz-btn text-xs py-1" onclick="setLocation('CASTLE')">戻る</button>
+            </div>
+            <div class="space-y-2 overflow-y-auto flex-grow">
+    `;
+    members.forEach((c, idx) => {
+        const nextExp = getNextLevelExp(c.lv);
+        const canLvUp = c.exp >= nextExp;
+        html += `
+            <div class="bg-slate-800/60 border border-slate-700/50 rounded-lg p-2.5 flex flex-col sm:flex-row justify-between sm:items-center gap-2 text-sm">
+                <div>
+                    <span class="font-bold">${c.name}</span> <span class="text-xs text-slate-400">LV${c.lv} ${c.class}</span>
+                    <div class="text-xs text-slate-400">${c.gold}GP / EXP ${c.exp}/${nextExp} ${canLvUp ? '<span class="text-amber-300 font-bold animate-pulse-subtle ml-1">★LV UP!</span>' : ''}</div>
+                </div>
+                <div class="flex gap-1.5">
+                    <button class="wiz-btn text-xs py-1 px-2.5" onclick="stayInn(${idx}, 0)">馬小屋 (無料)</button>
+                    <button class="wiz-btn wiz-btn-success text-xs py-1 px-2.5" onclick="stayInn(${idx}, 50)">スイート (50GP)</button>
+                </div>
+            </div>
+        `;
+    });
+    html += `</div></div>`;
+    vp.innerHTML = html;
+}
+
+function getNextLevelExp(lv) { return Math.floor(1000 * Math.pow(1.6, lv - 1)); }
+
+function stayInn(partyIdx, cost) {
+    const c = getPartyMembers()[partyIdx];
+    if (c.status !== 'OK' && c.status !== 'POISON') { logMsg(`${c.name} は治療が必要です。寺院へ行ってください。`, 'text-rose-400'); return; }
+    if (c.gold < cost) { logMsg(`${c.name} の所持金が足りません。`, 'text-rose-400'); return; }
+    c.gold -= cost;
+    if (cost > 0) c.hp = c.maxHp;
+    for (let i = 0; i < 7; i++) {
+        c.spells.mage[i] = c.maxSpells.mage[i];
+        c.spells.priest[i] = c.maxSpells.priest[i];
+    }
+    logMsg(`${c.name} は宿泊し、呪文の力を回復した。`);
+    if (c.exp >= getNextLevelExp(c.lv)) {
+        AudioSys.levelUp();
+        c.lv++;
+        const hpGain = Math.max(2, rand(1, CLASSES[c.class].hpDie) + Math.floor((c.stats.vit - 10) / 3));
+        c.maxHp += hpGain; c.hp = c.maxHp;
+        ['str','int','pie','vit','agi','luc'].forEach(st => { if (Math.random() < 0.45 && c.stats[st] < 18) c.stats[st]++; });
+        learnNewSpells(c);
+        recalcCharStats(c);
+        logMsg(`★ ${c.name} は LV${c.lv} に上がった！ HP +${hpGain}！`, 'text-amber-300 font-bold');
+    }
+    saveGame(); renderInn(document.getElementById('main-viewport')); renderPartyBar();
+}
+
+function learnNewSpells(c) {
+    const isMage = ['MAG', 'SAM', 'BIS'].includes(c.class);
+    const isPriest = ['PRI', 'LOR', 'BIS'].includes(c.class);
+    const offset = (c.class === 'SAM' || c.class === 'LOR') ? 3 : (c.class === 'BIS' ? 2 : 0);
+    if (isMage && c.lv > offset) {
+        const maxLv = Math.min(7, Math.ceil((c.lv - offset) / 2));
+        for (let l = 0; l < maxLv; l++) { if (c.maxSpells.mage[l] < 9) c.maxSpells.mage[l]++; c.spells.mage[l] = c.maxSpells.mage[l]; }
+        Object.keys(SPELLS).forEach(k => { if (SPELLS[k].type === 'MAGE' && SPELLS[k].lv <= maxLv && !c.knownSpells.includes(k)) c.knownSpells.push(k); });
+    }
+    if (isPriest && c.lv > offset) {
+        const maxLv = Math.min(7, Math.ceil((c.lv - offset) / 2));
+        for (let l = 0; l < maxLv; l++) { if (c.maxSpells.priest[l] < 9) c.maxSpells.priest[l]++; c.spells.priest[l] = c.maxSpells.priest[l]; }
+        Object.keys(SPELLS).forEach(k => { if (SPELLS[k].type === 'PRIEST' && SPELLS[k].lv <= maxLv && !c.knownSpells.includes(k)) c.knownSpells.push(k); });
+    }
+}
+
+let shopSelectedCharIdx = 0;
+function renderShop(vp) {
+    const members = getPartyMembers();
+    if (!members.length) { vp.innerHTML = `<div class="glass-panel p-4"><p>パーティに誰もいません。</p><button class="wiz-btn mt-2" onclick="setLocation('CASTLE')">戻る</button></div>`; return; }
+    if (shopSelectedCharIdx >= members.length) shopSelectedCharIdx = 0;
+    const c = members[shopSelectedCharIdx];
+    const memberTabs = members.map((m, i) => `<button class="wiz-btn text-xs py-1 px-2.5 ${i === shopSelectedCharIdx ? 'wiz-btn-gold' : ''}" onclick="shopSelectedCharIdx=${i}; renderMainViewport();">${m.name}</button>`).join('');
+
+    const stockHtml = Object.keys(GameState.shopStock).map(itemId => {
+        const qty = GameState.shopStock[itemId]; if (qty <= 0) return '';
+        const item = ITEMS[itemId];
+        return `<div class="flex justify-between items-center border-b border-slate-700/50 py-1.5 text-xs">
+            <span class="${item.classes.includes(c.class) ? 'text-slate-100' : 'text-slate-500'}">${item.name} <span class="text-slate-400">(${item.price}G / 在:${qty})</span></span>
+            <button class="wiz-btn py-0.5 px-2 text-xs" onclick="buyItem('${itemId}')">購入</button>
+        </div>`;
+    }).join('');
+
+    const invHtml = c.inventory.map((inv, idx) => {
+        const item = ITEMS[inv.itemId];
+        const sellPrice = Math.floor(item.price / 2);
+        const idPrice = Math.max(10, Math.floor(item.price / 4));
+        return `<div class="flex justify-between items-center border-b border-slate-700/50 py-1.5 text-xs">
+            <span class="${inv.equipped ? 'text-amber-300 font-bold' : ''}">${inv.equipped ? '[E] ' : ''}${inv.identified ? item.name : '?' + item.unid}</span>
+            <div class="flex gap-1">
+                ${!inv.identified ? `<button class="wiz-btn py-0.5 px-2 text-sky-300" onclick="identifyItemShop(${idx}, ${idPrice})">鑑定(${idPrice}G)</button>` : `<button class="wiz-btn wiz-btn-danger py-0.5 px-2" onclick="sellItem(${idx}, ${sellPrice})">売却(${sellPrice}G)</button>`}
+            </div>
+        </div>`;
+    }).join('');
+
+    vp.innerHTML = `
+        <div class="glass-panel p-4 flex-grow flex flex-col">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-2">
+                <h2 class="text-lg font-bold text-amber-300">🛡️ ボルタック商店</h2>
+                <button class="wiz-btn text-xs py-1" onclick="setLocation('CASTLE')">戻る</button>
+            </div>
+            <div class="flex flex-wrap gap-1 mb-2">${memberTabs}</div>
+            <div class="text-xs text-amber-200 mb-2">選択中: ${c.name} / 所持金: ${c.gold}GP / 荷物: ${c.inventory.length}/8</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 flex-grow overflow-y-auto max-h-64">
+                <div class="bg-slate-800/40 rounded-lg p-2.5 border border-slate-700/50"><div class="text-xs font-bold text-slate-300 mb-1">商品リスト</div>${stockHtml}</div>
+                <div class="bg-slate-800/40 rounded-lg p-2.5 border border-slate-700/50"><div class="text-xs font-bold text-slate-300 mb-1">${c.name} の所持品</div>${invHtml || '<div class="text-xs text-slate-500">なし</div>'}</div>
+            </div>
+        </div>
+    `;
+}
+
+function buyItem(itemId) {
+    const c = getPartyMembers()[shopSelectedCharIdx]; const item = ITEMS[itemId];
+    if (c.inventory.length >= 8) { logMsg('持ち物がいっぱいです。', 'text-rose-400'); return; }
+    if (c.gold < item.price) { logMsg('ゴールドが足りません。', 'text-rose-400'); return; }
+    c.gold -= item.price; GameState.shopStock[itemId]--;
+    c.inventory.push({ itemId, identified: true, equipped: false });
+    logMsg(`${c.name} は ${item.name} を購入した。`); saveGame(); renderMainViewport();
+}
+function sellItem(invIdx, price) {
+    const c = getPartyMembers()[shopSelectedCharIdx]; const inv = c.inventory[invIdx];
+    if (inv.equipped) { logMsg('装備中は売却できません。', 'text-rose-400'); return; }
+    c.gold += price; GameState.shopStock[inv.itemId] = (GameState.shopStock[inv.itemId] || 0) + 1;
+    c.inventory.splice(invIdx, 1); logMsg(`${price}GP で売却した。`); recalcCharStats(c); saveGame(); renderMainViewport();
+}
+function identifyItemShop(invIdx, price) {
+    const c = getPartyMembers()[shopSelectedCharIdx];
+    if (c.gold < price) { logMsg('鑑定料が足りません。', 'text-rose-400'); return; }
+    c.gold -= price; c.inventory[invIdx].identified = true;
+    logMsg(`鑑定完了！「${ITEMS[c.inventory[invIdx].itemId].name}」だ！`, 'text-sky-300'); saveGame(); renderMainViewport();
+}
+
+function renderTemple(vp) {
+    const members = getPartyMembers();
+    let html = `
+        <div class="glass-panel p-4 flex-grow flex flex-col">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-3">
+                <h2 class="text-lg font-bold text-amber-300">⛪ カント寺院</h2>
+                <button class="wiz-btn text-xs py-1" onclick="setLocation('CASTLE')">戻る</button>
+            </div>
+            <div class="space-y-2 overflow-y-auto">
+    `;
+    members.forEach((c, idx) => {
+        const needsCure = c.status !== 'OK' && c.status !== 'LOST';
+        const cost = c.lv * (c.status === 'DEAD' ? 250 : (c.status === 'ASHES' ? 500 : 100));
+        html += `<div class="bg-slate-800/60 border border-slate-700/50 rounded-lg p-2.5 flex justify-between items-center text-sm">
+            <div><span class="font-bold">${c.name}</span> - <span class="font-semibold">${c.status}</span></div>
+            ${needsCure ? `<button class="wiz-btn wiz-btn-gold text-xs py-1 px-3" onclick="templeCure(${idx}, ${cost})">治療 (${cost}GP)</button>` : `<span class="text-xs text-slate-500">健康</span>`}
+        </div>`;
+    });
+    html += `</div></div>`;
+    vp.innerHTML = html;
+}
+
+function templeCure(idx, cost) {
+    const members = getPartyMembers(); const patient = members[idx];
+    const payer = members.find(m => m.gold >= cost);
+    if (!payer) { logMsg('寄付金が足りません。酒場で集金してください。', 'text-rose-400'); return; }
+    payer.gold -= cost; AudioSys.spell();
+    if (['POISON','PARALYZED','STONED'].includes(patient.status)) {
+        patient.status = 'OK'; logMsg(`${patient.name} は回復した！`, 'text-emerald-400');
+    } else if (patient.status === 'DEAD') {
+        if (Math.random() < 0.8 + patient.stats.vit * 0.01) { patient.status = 'OK'; patient.hp = 1; logMsg(`${patient.name} は蘇生した！`, 'text-emerald-400'); }
+        else { patient.status = 'ASHES'; logMsg(`蘇生失敗… ${patient.name} は灰になった。`, 'text-rose-500'); }
+    } else if (patient.status === 'ASHES') {
+        if (Math.random() < 0.65 + patient.stats.vit * 0.01) { patient.status = 'OK'; patient.hp = 1; logMsg(`奇跡！ ${patient.name} が灰から蘇った！`, 'text-amber-300'); }
+        else { patient.status = 'LOST'; logMsg(`${patient.name} はロストしてしまった…。`, 'text-slate-500'); }
+    }
+    saveGame(); renderMainViewport(); renderPartyBar();
+}
+
+let newCharState = { name: '', align: 'G', baseStats: { str:8, int:8, pie:8, vit:8, agi:8, luc:8 }, bonus: 0, stats: {} };
+function renderTraining(vp) {
+    vp.innerHTML = `
+        <div class="glass-panel p-5 flex-grow flex flex-col justify-between">
+            <div>
+                <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-3">
+                    <h2 class="text-lg font-bold text-amber-300">📜 訓練場</h2>
+                    <button class="wiz-btn text-xs py-1" onclick="setLocation('CASTLE')">戻る</button>
+                </div>
+                <p class="text-sm text-slate-300 mb-4">新しい冒険者を作成し、酒場に登録します。</p>
+                <button class="wiz-btn wiz-btn-gold w-full py-3 font-bold" onclick="startCreateChar()">+ 新規キャラクター作成</button>
+            </div>
+            <div class="text-xs text-slate-400 mt-4">登録済み冒険者: ${GameState.roster.length} 名</div>
+        </div>
+    `;
+}
+
+function startCreateChar() {
+    let bonus = rand(6, 11); if (Math.random() < 0.2) bonus += 10; if (Math.random() < 0.08) bonus += 10;
+    newCharState = { name: 'HERO' + (GameState.roster.length + 1), align: 'G', baseStats: { str:8, int:8, pie:8, vit:8, agi:8, luc:8 }, bonus, stats: { str:8, int:8, pie:8, vit:8, agi:8, luc:8 } };
+    updateCreateCharModal();
+}
+
+function updateCreateCharModal() {
+    const s = newCharState.stats;
+    const avail = Object.keys(CLASSES).filter(code => {
+        if (code === 'LOR' && newCharState.align !== 'G') return false;
+        if (code === 'NIN' && newCharState.align !== 'E') return false;
+        if (code === 'SAM' && newCharState.align === 'E') return false;
+        if (code === 'PRI' && newCharState.align === 'N') return false;
+        if (code === 'THI' && newCharState.align === 'G') return false;
+        return Object.keys(CLASSES[code].req).every(k => s[k] >= CLASSES[code].req[k]);
+    });
+    const labels = { str: 'STR 力', int: 'INT 知恵', pie: 'PIE 信仰', vit: 'VIT 生命', agi: 'AGI 素早さ', luc: 'LUC 運' };
+    openModal(`
+        <h2 class="text-lg font-bold text-amber-300 border-b border-slate-700 pb-2 mb-3">冒険者登録</h2>
+        <div class="space-y-2.5 text-sm">
+            <div class="flex gap-2 items-center">
+                <input type="text" id="new-char-name" value="${newCharState.name}" maxlength="10" class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1 text-white uppercase w-36" onchange="newCharState.name=this.value.toUpperCase()">
+                <button class="wiz-btn text-xs py-1" onclick="startCreateChar()">再抽選</button>
+            </div>
+            <div class="flex gap-1.5">
+                ${['G','N','E'].map(a => `<button class="wiz-btn text-xs py-1 flex-1 ${newCharState.align===a?'wiz-btn-gold':''}" onclick="newCharState.align='${a}'; updateCreateCharModal();">${a==='G'?'善 (G)':(a==='N'?'中立 (N)':'悪 (E)')}</button>`).join('')}
+            </div>
+            <div class="text-amber-300 font-bold text-center">残りボーナス: ${newCharState.bonus}</div>
+            <div class="bg-slate-800/60 rounded-lg p-2 space-y-1">
+                ${Object.keys(labels).map(k => `<div class="flex justify-between items-center text-xs">
+                    <span>${labels[k]}</span>
+                    <div class="flex items-center gap-2">
+                        <button class="wiz-btn px-2 py-0.5" onclick="modStat('${k}', -1)">-</button>
+                        <span class="w-5 text-center font-bold">${s[k]}</span>
+                        <button class="wiz-btn px-2 py-0.5" onclick="modStat('${k}', 1)">+</button>
+                    </div>
+                </div>`).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+                ${newCharState.bonus === 0 ? (avail.map(c => `<button class="wiz-btn wiz-btn-success text-xs" onclick="finishCreateChar('${c}')">${CLASSES[c].name} で登録</button>`).join('') || '<div class="text-rose-400 text-xs col-span-2">条件を満たす職業なし</div>') : '<div class="text-slate-400 text-xs col-span-2 text-center">ボーナスを0にしてください</div>'}
+            </div>
+            <button class="wiz-btn w-full text-xs py-1.5" onclick="closeModal()">キャンセル</button>
+        </div>
+    `);
+}
+
+function modStat(k, d) {
+    if (d > 0 && newCharState.bonus > 0 && newCharState.stats[k] < 18) { newCharState.stats[k]++; newCharState.bonus--; }
+    else if (d < 0 && newCharState.stats[k] > newCharState.baseStats[k]) { newCharState.stats[k]--; newCharState.bonus++; }
+    updateCreateCharModal();
+}
+
+function finishCreateChar(cls) {
+    const name = (document.getElementById('new-char-name')?.value.trim().toUpperCase()) || newCharState.name;
+    const hp = CLASSES[cls].hpDie + Math.max(0, Math.floor((newCharState.stats.vit - 10) / 2));
+    const c = {
+        id: Date.now(), name, align: newCharState.align, class: cls, lv: 1, exp: 0, gold: rand(120, 200), age: 18,
+        hp, maxHp: hp, baseAc: 10, status: 'OK', stats: { ...newCharState.stats },
+        spells: { mage: [0,0,0,0,0,0,0], priest: [0,0,0,0,0,0,0] },
+        maxSpells: { mage: [0,0,0,0,0,0,0], priest: [0,0,0,0,0,0,0] },
+        knownSpells: [], inventory: [], rip: 0, kills: 0
+    };
+    if (cls === 'MAG' || cls === 'BIS') { c.maxSpells.mage[0] = 2; c.spells.mage[0] = 2; c.knownSpells.push('HALITO', 'KATINO', 'DUMAPIC'); }
+    if (cls === 'PRI' || cls === 'BIS') { c.maxSpells.priest[0] = 2; c.spells.priest[0] = 2; c.knownSpells.push('DIOS', 'MILWA', 'KALKI'); }
+    recalcCharStats(c); GameState.roster.push(c);
+    logMsg(`${name} (${CLASSES[cls].name}) を登録しました！`, 'text-emerald-400'); closeModal(); saveGame(); renderMainViewport();
+}
+
+// ==========================================
+// 6. モダン3Dダンジョン描画 & オートマップ
+// ==========================================
+function enterMaze() {
+    const members = getPartyMembers();
+    if (!members.length || !members.some(m => m.status === 'OK' || m.status === 'POISON')) {
+        logMsg('動ける冒険者がいません。', 'text-rose-400'); return;
+    }
+    GameState.maze.floor = 1; GameState.maze.x = 1; GameState.maze.y = 1; GameState.maze.dir = 1;
+    markExplored(1, 1, 1);
+    logMsg('地下迷宮 B1F に進入した。');
+    setLocation('MAZE');
+}
+
+function renderMaze(vp) {
+    const dirs = ['N (北)', 'E (東)', 'S (南)', 'W (西)'];
+    vp.innerHTML = `
+        <div class="glass-panel p-3 flex-grow flex flex-col justify-between gap-2.5">
+            <div class="relative w-full h-56 md:h-72 rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950">
+                <canvas id="dungeon-canvas" class="w-full h-full block"></canvas>
+                <!-- 左上HUD -->
+                <div class="absolute top-2 left-2 bg-slate-900/75 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-700/60 text-[11px] font-semibold flex gap-2">
+                    <span class="text-amber-300">B${GameState.maze.floor}F</span>
+                    <span id="maze-dir" class="text-slate-200">${dirs[GameState.maze.dir]}</span>
+                    <span id="maze-hud" class="${GameState.maze.light > 0 ? 'text-emerald-400' : 'text-slate-400'}">${GameState.maze.light > 0 ? '💡' + GameState.maze.light : '🌑'}</span>
+                </div>
+                <!-- 右上オートマップ -->
+                <div class="absolute top-2 right-2 bg-slate-900/80 backdrop-blur p-1.5 rounded-lg border border-slate-700/70">
+                    <canvas id="minimap-canvas" width="96" height="96" class="block rounded"></canvas>
+                </div>
+            </div>
+            <!-- 操作パッド -->
+            <div class="grid grid-cols-3 gap-2 max-w-sm mx-auto w-full">
+                <button class="wiz-btn py-3 text-sm" onclick="turnMaze(-1)">↺ 左</button>
+                <button class="wiz-btn wiz-btn-gold py-3 text-sm font-bold" onclick="moveForward()">↑ 前進</button>
+                <button class="wiz-btn py-3 text-sm" onclick="turnMaze(1)">↻ 右</button>
+                <button class="wiz-btn py-2 text-xs text-sky-300" onclick="inspectSecretDoor()">🔍 調べる</button>
+                <button class="wiz-btn py-2 text-xs" onclick="turnMaze(2)">↓ 振り向く</button>
+                <button class="wiz-btn py-2 text-xs text-amber-300" onclick="openCamp()">🏕 キャンプ</button>
+            </div>
+        </div>
+    `;
+    setTimeout(() => { drawModernDungeon(); drawMinimap(); }, 10);
+}
+
+function drawMinimap() {
+    const canvas = document.getElementById('minimap-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = 6; // 16 * 6 = 96
+    const { floor, x, y, dir, explored } = GameState.maze;
+    const map = MAPS[floor];
+    const exp = explored[floor] || {};
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, 96, 96);
+
+    for (let my = 0; my < 16; my++) {
+        for (let mx = 0; mx < 16; mx++) {
+            if (!exp[`${mx},${my}`]) continue;
+            const tile = map[my][mx];
+            if (tile === 1) ctx.fillStyle = '#475569';
+            else if (tile === 2) ctx.fillStyle = '#b45309';
+            else if (tile === 4 || tile === 5) ctx.fillStyle = '#eab308';
+            else if (tile === 7) ctx.fillStyle = '#1e1b4b';
+            else ctx.fillStyle = '#1e293b';
+            ctx.fillRect(mx * size, my * size, size - 0.5, size - 0.5);
+        }
+    }
+
+    // プレイヤー矢印
+    const px = x * size + size / 2;
+    const py = y * size + size / 2;
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    const dx = [0, 1, 0, -1][dir] * 3.5;
+    const dy = [-1, 0, 1, 0][dir] * 3.5;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + dx, py + dy); ctx.stroke();
+}
+
+function drawModernDungeon() {
+    const canvas = document.getElementById('dungeon-canvas');
+    if (!canvas) return;
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    // 背景グラデーション（天井と床）
+    const ceilGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
+    ceilGrad.addColorStop(0, '#090d16'); ceilGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = ceilGrad; ctx.fillRect(0, 0, W, H / 2);
+
+    const floorGrad = ctx.createLinearGradient(0, H / 2, 0, H);
+    floorGrad.addColorStop(0, '#1e293b'); floorGrad.addColorStop(1, '#090d16');
+    ctx.fillStyle = floorGrad; ctx.fillRect(0, H / 2, W, H / 2);
+
+    const { floor, x, y, dir, light } = GameState.maze;
+    const map = MAPS[floor];
+    if (map[y][x] === 7) {
+        ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('DARKNESS (暗闇)', W / 2, H / 2);
+        return;
+    }
+
+    const maxDepth = light > 0 ? 4 : 3;
+    const dx = [0, 1, 0, -1][dir], dy = [-1, 0, 1, 0][dir];
+    const ldx = [-1, 0, 1, 0][dir], ldy = [0, -1, 0, 1][dir];
+    const rdx = [1, 0, -1, 0][dir], rdy = [0, 1, 0, -1][dir];
+    const scales = [1.0, 0.62, 0.38, 0.22, 0.12];
+
+    const getRect = (d) => {
+        const s = scales[d]; const rw = W * s, rh = H * s;
+        return { x1: (W - rw) / 2, y1: (H - rh) / 2, x2: (W + rw) / 2, y2: (H + rh) / 2, w: rw, h: rh };
+    };
+    const getCell = (cx, cy) => (cy < 0 || cy >= 16 || cx < 0 || cx >= 16) ? 1 : map[cy][cx];
+
+    let actualDepth = maxDepth;
+    for (let d = 0; d < maxDepth; d++) {
+        const fc = getCell(x + dx * (d + 1), y + dy * (d + 1));
+        if (fc === 1 || fc === 2) { actualDepth = d + 1; break; }
+    }
+
+    for (let d = actualDepth - 1; d >= 0; d--) {
+        const cx = x + dx * d, cy = y + dy * d;
+        const rn = getRect(d), rf = getRect(d + 1);
+        const shade = Math.max(15, 70 - d * 18);
+        const wallColor = `rgb(${shade}, ${shade + 8}, ${shade + 22})`;
+        const sideColor = `rgb(${shade - 10}, ${shade - 2}, ${shade + 10})`;
+        ctx.strokeStyle = `rgba(148, 163, 184, ${Math.max(0.15, 0.5 - d * 0.1)})`;
+        ctx.lineWidth = 1;
+
+        const lc = getCell(cx + ldx, cy + ldy);
+        if (lc === 1 || lc === 2) {
+            ctx.fillStyle = sideColor;
+            ctx.beginPath(); ctx.moveTo(rn.x1, rn.y1); ctx.lineTo(rf.x1, rf.y1); ctx.lineTo(rf.x1, rf.y2); ctx.lineTo(rn.x1, rn.y2); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        }
+        const rc = getCell(cx + rdx, cy + rdy);
+        if (rc === 1 || rc === 2) {
+            ctx.fillStyle = sideColor;
+            ctx.beginPath(); ctx.moveTo(rn.x2, rn.y1); ctx.lineTo(rf.x2, rf.y1); ctx.lineTo(rf.x2, rf.y2); ctx.lineTo(rn.x2, rn.y2); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        }
+        const fc = getCell(cx + dx, cy + dy);
+        if (fc === 1 || fc === 2) {
+            ctx.fillStyle = wallColor;
+            ctx.fillRect(rf.x1, rf.y1, rf.w, rf.h);
+            ctx.strokeRect(rf.x1, rf.y1, rf.w, rf.h);
+            if (fc === 2) {
+                const dw = rf.w * 0.42, dh = rf.h * 0.72;
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(W / 2 - dw / 2, rf.y2 - dh, dw, dh);
+                ctx.strokeStyle = '#fbbf24';
+                ctx.strokeRect(W / 2 - dw / 2, rf.y2 - dh, dw, dh);
+            }
+        }
+        const here = getCell(cx, cy);
+        if (here === 4 || here === 5) {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+            ctx.fillRect(rf.x1 + rf.w * 0.25, rf.y2 - rf.h * 0.12, rf.w * 0.5, rf.h * 0.12);
+        }
+    }
+}
+
+function turnMaze(delta) {
+    AudioSys.step();
+    GameState.maze.dir = (GameState.maze.dir + delta + 4) % 4;
+    const dirs = ['N (北)', 'E (東)', 'S (南)', 'W (西)'];
+    const el = document.getElementById('maze-dir'); if (el) el.textContent = dirs[GameState.maze.dir];
+    drawModernDungeon(); drawMinimap();
+}
+
+function moveForward() {
+    const { floor, x, y, dir } = GameState.maze;
+    const nx = x + [0, 1, 0, -1][dir], ny = y + [-1, 0, 1, 0][dir];
+    const target = (ny >= 0 && ny < 16 && nx >= 0 && nx < 16) ? MAPS[floor][ny][nx] : 1;
+
+    if (target === 1 || target === 3) { AudioSys.bump(); logMsg('壁だ。進めない。', 'text-slate-400'); return; }
+    if (target === 2) {
+        // 現代風: 前進ボタンだけでそのまま扉を開けて進む
+        AudioSys.door();
+        logMsg('扉を開けて進んだ。');
+        GameState.maze.x = nx; GameState.maze.y = ny;
+        markExplored(floor, nx, ny);
+        if (Math.random() < 0.55) { drawModernDungeon(); drawMinimap(); setTimeout(() => startCombat(false), 180); return; }
+        onStepMaze(); return;
+    }
+
+    AudioSys.step();
+    GameState.maze.x = nx; GameState.maze.y = ny;
+    markExplored(floor, nx, ny);
+    onStepMaze();
+}
+
+function onStepMaze() {
+    if (GameState.maze.light > 0) GameState.maze.light--;
+    getPartyMembers().forEach(c => {
+        if (c.status === 'POISON') {
+            c.hp = Math.max(0, c.hp - 1);
+            if (c.hp === 0) { c.status = 'DEAD'; logMsg(`${c.name} は毒で倒れた！`, 'text-rose-500'); }
+        }
+    });
+    renderPartyBar();
+
+    const { floor, x, y } = GameState.maze;
+    const tile = MAPS[floor][y][x];
+    if (tile === 4) {
+        openModal(`<h2 class="text-lg font-bold mb-2">上り階段</h2><p class="text-sm mb-4">${floor === 1 ? '城塞へ帰還しますか？' : `B${floor - 1}Fへ上がりますか？`}</p>
+            <div class="flex gap-2"><button class="wiz-btn wiz-btn-gold flex-1" onclick="closeModal(); ${floor === 1 ? "setLocation('CASTLE')" : `changeFloor(${floor - 1})`};">はい</button><button class="wiz-btn flex-1" onclick="closeModal()">いいえ</button></div>`);
+    } else if (tile === 5) {
+        openModal(`<h2 class="text-lg font-bold text-amber-300 mb-2">下り階段</h2><p class="text-sm mb-4">B${floor + 1}Fへ降りますか？</p>
+            <div class="flex gap-2"><button class="wiz-btn wiz-btn-gold flex-1" onclick="closeModal(); changeFloor(${floor + 1});">はい</button><button class="wiz-btn flex-1" onclick="closeModal()">いいえ</button></div>`);
+    } else if (tile === 6) {
+        GameState.maze.dir = rand(0, 3); logMsg('回転床だ！方角が変わった！', 'text-purple-400');
+    } else if (tile === 8) {
+        AudioSys.trap(); logMsg('落とし穴！下の階へ落下した！', 'text-rose-500');
+        getPartyMembers().forEach(c => { if (c.status === 'OK' || c.status === 'POISON') c.hp = Math.max(1, c.hp - rand(2, 6)); });
+        if (floor < 3) changeFloor(floor + 1); return;
+    } else if (tile === 9) {
+        logMsg('マーフィーズゴーストが現れた！', 'text-purple-300'); startCombat(false, 'MURPHY'); return;
+    } else if (tile === 10) {
+        logMsg('悪の魔導師ワードナが現れた！', 'text-rose-400 font-bold'); startCombat(true, 'WERDNA'); return;
+    } else if (Math.random() < 0.08) {
+        drawModernDungeon(); drawMinimap(); setTimeout(() => startCombat(false), 150); return;
+    }
+    saveGame(); drawModernDungeon(); drawMinimap();
+    const hud = document.getElementById('maze-hud'); if (hud) hud.textContent = GameState.maze.light > 0 ? '💡' + GameState.maze.light : '🌑';
+}
+
+function changeFloor(f) {
+    GameState.maze.floor = f;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (MAPS[f][y][x] === 4) { GameState.maze.x = x; GameState.maze.y = y; }
+    markExplored(f, GameState.maze.x, GameState.maze.y);
+    logMsg(`地下 ${f} 階に到達した。`, 'text-amber-300'); setLocation('MAZE');
+}
+
+// ==========================================
+// 7. キャンプ・キャラシート
+// ==========================================
+function openCamp() {
+    const members = getPartyMembers();
+    openModal(`
+        <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-3">
+            <h2 class="text-lg font-bold text-amber-300">🏕 キャンプメニュー</h2>
+            <button class="wiz-btn text-xs py-1" onclick="closeModal()">閉じる</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+            ${members.map((c, idx) => `<button class="wiz-btn flex justify-between text-xs" onclick="openCharSheet(getPartyMembers()[${idx}])"><span><b>${c.name}</b> LV${c.lv}</span><span class="text-slate-400">詳細・呪文</span></button>`).join('')}
+        </div>
+        <button class="wiz-btn w-full text-xs" onclick="reorderPartyModal()">⇅ 隊列を入れ替える</button>
+    `);
+}
+
+function inspectSecretDoor() {
+    const { floor, x, y, dir } = GameState.maze;
+    const nx = x + [0, 1, 0, -1][dir], ny = y + [-1, 0, 1, 0][dir];
+    if (ny >= 0 && ny < 16 && nx >= 0 && nx < 16 && MAPS[floor][ny][nx] === 3) {
+        MAPS[floor][ny][nx] = 2; logMsg('隠し扉を発見した！', 'text-amber-300'); drawModernDungeon(); drawMinimap();
+    } else { logMsg('特に異常は見つからなかった。', 'text-slate-400'); }
+}
+
+function reorderPartyModal() {
+    const members = getPartyMembers();
+    openModal(`<h2 class="font-bold mb-2">隊列変更 (前衛1-3 / 後衛4-6)</h2><div class="space-y-1.5">
+        ${members.map((c, i) => `<div class="flex justify-between items-center bg-slate-800/70 rounded-lg px-3 py-1.5 text-sm">
+            <span>#${i+1} ${c.name} (${c.class})</span>
+            <div class="flex gap-1">
+                ${i > 0 ? `<button class="wiz-btn text-xs py-0.5 px-2" onclick="swapParty(${i}, ${i-1})">↑</button>` : ''}
+                ${i < members.length - 1 ? `<button class="wiz-btn text-xs py-0.5 px-2" onclick="swapParty(${i}, ${i+1})">↓</button>` : ''}
+            </div>
+        </div>`).join('')}
+    </div><button class="wiz-btn w-full mt-3" onclick="openCamp()">完了</button>`);
+}
+function swapParty(i, j) { const t = GameState.party[i]; GameState.party[i] = GameState.party[j]; GameState.party[j] = t; renderPartyBar(); reorderPartyModal(); }
+
+function openCharSheet(c) {
+    recalcCharStats(c);
+    const invHtml = c.inventory.map((inv, idx) => {
+        const item = ITEMS[inv.itemId];
+        const canEquip = inv.identified && item.classes.includes(c.class) && ['WEAPON','ARMOR','SHIELD','HELM','GLOVES'].includes(item.type);
+        return `<div class="flex justify-between items-center border-b border-slate-700/50 py-1 text-xs">
+            <span class="${inv.equipped ? 'text-amber-300 font-bold' : ''}">${inv.equipped ? '[E] ' : ''}${inv.identified ? item.name : '?' + item.unid}</span>
+            <div class="flex gap-1">
+                ${canEquip ? `<button class="wiz-btn py-0.5 px-1.5" onclick="toggleEquip('${c.id}', ${idx})">${inv.equipped ? '外す' : '装備'}</button>` : ''}
+                ${inv.identified && item.type === 'ITEM' ? `<button class="wiz-btn wiz-btn-success py-0.5 px-1.5" onclick="useCampItem('${c.id}', ${idx})">使う</button>` : ''}
+                ${c.class === 'BIS' && !inv.identified ? `<button class="wiz-btn py-0.5 px-1.5 text-sky-300" onclick="bishopIdentify('${c.id}', ${idx})">鑑定</button>` : ''}
+            </div>
+        </div>`;
+    }).join('');
+    const campSpells = c.knownSpells.filter(k => ['DIOS','DIAL','DIALMA','MADI','LATUMOFIS','MILWA','DUMAPIC'].includes(k));
+    const spellHtml = campSpells.map(k => {
+        const sp = SPELLS[k]; const left = sp.type === 'MAGE' ? c.spells.mage[sp.lv-1] : c.spells.priest[sp.lv-1];
+        return `<button class="wiz-btn text-xs py-1 flex justify-between w-full" ${left<=0?'disabled':''} onclick="castCampSpell('${c.id}', '${k}')"><span>${sp.name}</span><span>残${left}</span></button>`;
+    }).join('');
+
+    openModal(`
+        <div class="flex justify-between items-center border-b border-slate-700 pb-2 mb-2">
+            <div><h2 class="text-lg font-bold text-amber-300">${c.name}</h2><span class="text-xs text-slate-400">LV${c.lv} ${c.align}-${CLASSES[c.class].name} / AC ${c.ac} / ${c.gold}GP</span></div>
+            <button class="wiz-btn text-xs py-1" onclick="closeModal()">閉じる</button>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1 text-center text-[11px] bg-slate-800/60 rounded-lg p-2 mb-3">
+            <div>STR <b>${c.stats.str}</b></div><div>INT <b>${c.stats.int}</b></div><div>PIE <b>${c.stats.pie}</b></div>
+            <div>VIT <b>${c.stats.vit}</b></div><div>AGI <b>${c.stats.agi}</b></div><div>LUC <b>${c.stats.luc}</b></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="bg-slate-800/40 rounded-lg p-2.5 border border-slate-700/50"><div class="text-xs font-bold mb-1">所持品 (${c.inventory.length}/8)</div>${invHtml || '<div class="text-xs text-slate-500">なし</div>'}</div>
+            <div class="bg-slate-800/40 rounded-lg p-2.5 border border-slate-700/50"><div class="text-xs font-bold mb-1">呪文</div><div class="space-y-1">${spellHtml || '<div class="text-xs text-slate-500">なし</div>'}</div></div>
+        </div>
+    `);
+}
+
+function toggleEquip(cid, idx) {
+    const c = GameState.roster.find(x => x.id == cid); const inv = c.inventory[idx]; const item = ITEMS[inv.itemId];
+    if (!inv.equipped) { c.inventory.forEach(o => { if (o.equipped && ITEMS[o.itemId].type === item.type) o.equipped = false; }); inv.equipped = true; }
+    else inv.equipped = false;
+    recalcCharStats(c); renderPartyBar(); openCharSheet(c);
+}
+function bishopIdentify(cid, idx) {
+    const c = GameState.roster.find(x => x.id == cid);
+    if (Math.random() < 0.4 + c.lv * 0.1) { c.inventory[idx].identified = true; logMsg(`「${ITEMS[c.inventory[idx].itemId].name}」と鑑定！`, 'text-sky-300'); }
+    else logMsg('まだ識別できない。', 'text-slate-400');
+    openCharSheet(c);
+}
+function useCampItem(cid, idx) {
+    const c = GameState.roster.find(x => x.id == cid); const item = ITEMS[c.inventory[idx].itemId]; c.inventory.splice(idx, 1);
+    if (item.effect === 'HEAL_DIOS') { const h = rand(1, 8); c.hp = Math.min(c.maxHp, c.hp + h); logMsg(`${c.name} のHPが ${h} 回復！`, 'text-emerald-300'); }
+    else if (item.effect === 'CURE_POISON') { if (c.status === 'POISON') c.status = 'OK'; logMsg(`${c.name} の毒を消した。`, 'text-emerald-300'); }
+    renderPartyBar(); openCharSheet(c);
+}
+function castCampSpell(cid, k) {
+    const c = GameState.roster.find(x => x.id == cid); const sp = SPELLS[k];
+    if (sp.type === 'MAGE') c.spells.mage[sp.lv-1]--; else c.spells.priest[sp.lv-1]--;
+    AudioSys.spell();
+    if (k === 'DUMAPIC') { logMsg(`【デュマピック】B${GameState.maze.floor}F (${GameState.maze.x}, ${15-GameState.maze.y})`, 'text-sky-300'); closeModal(); }
+    else if (k === 'MILWA') { GameState.maze.light += 35; logMsg('【ミルワ】魔法の明かりが灯った！', 'text-amber-300'); closeModal(); drawModernDungeon(); }
+    else {
+        const members = getPartyMembers();
+        openModal(`<h3 class="font-bold mb-2">${sp.name} の対象</h3>${members.map((m, i) => `<button class="wiz-btn w-full mb-1.5 text-sm" onclick="applyHealSpell('${k}', ${i}); closeModal();">${m.name} (HP ${m.hp}/${m.maxHp})</button>`).join('')}`);
+    }
+}
+function applyHealSpell(k, idx) {
+    const t = getPartyMembers()[idx];
+    if (['DEAD','ASHES','LOST'].includes(t.status)) return;
+    if (k === 'LATUMOFIS') { if (t.status === 'POISON') t.status = 'OK'; logMsg(`${t.name} の毒が消えた！`, 'text-emerald-300'); }
+    else if (k === 'MADI') { t.hp = t.maxHp; t.status = 'OK'; logMsg(`${t.name} は全快した！`, 'text-emerald-300'); }
+    else { const d = k==='DIOS'?[1,8]:(k==='DIAL'?[2,16]:[3,24]); const h = rand(d[0],d[1]); t.hp = Math.min(t.maxHp, t.hp + h); logMsg(`${t.name} のHPが ${h} 回復！`, 'text-emerald-300'); }
+    renderPartyBar();
+}
+
+// ==========================================
+// 8. 戦闘システム (おまかせ攻撃ボタン追加)
+// ==========================================
+function startCombat(isBoss = false, forcedId = null) {
+    const pool = forcedId ? MONSTERS.filter(m => m.id === forcedId) : MONSTERS.filter(m => m.floor === GameState.maze.floor && !m.fixed && !m.boss);
+    const tpl = pool[rand(0, pool.length - 1)];
+    const count = (forcedId || isBoss) ? 1 : rand(1, 4);
+    const enemies = Array.from({ length: count }, () => {
+        const hp = rand(tpl.hp[0], tpl.hp[1]);
+        return { template: tpl, name: tpl.name, unid: tpl.unid, icon: tpl.icon, hp, maxHp: hp, ac: tpl.ac, status: 'OK', identified: false };
+    });
+    GameState.combat = { enemies, commands: [], isBoss };
+    logMsg(`${enemies[0].unid} が ${count}体 現れた！`, 'text-amber-300');
+    setLocation('COMBAT');
+}
+
+function autoBattleTurn() {
+    const members = getPartyMembers();
+    while (GameState.combat.commands.length < members.length) {
+        const idx = GameState.combat.commands.length;
+        const m = members[idx];
+        if (m.status !== 'OK' && m.status !== 'POISON') GameState.combat.commands.push({ action: 'SKIP' });
+        else if (idx < 3) GameState.combat.commands.push({ action: 'FIGHT' });
+        else GameState.combat.commands.push({ action: 'PARRY' });
+    }
+    executeCombatTurn();
+}
+
+function renderCombat(vp) {
+    const { enemies, commands } = GameState.combat;
+    const members = getPartyMembers();
+    let nextIdx = -1;
+    for (let i = commands.length; i < members.length; i++) {
+        if (members[i].status === 'OK' || members[i].status === 'POISON') { nextIdx = i; break; }
+        else commands.push({ action: 'SKIP' });
+    }
+    const alive = enemies.filter(e => e.hp > 0);
+    const dispName = alive[0] ? (alive[0].identified ? alive[0].name : alive[0].unid) : '';
+
+    let cmdPanel = '';
+    if (nextIdx !== -1) {
+        const actor = members[nextIdx];
+        const isFront = nextIdx < 3;
+        cmdPanel = `
+            <div class="border-t border-slate-700/80 pt-3">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-bold text-amber-300">${actor.name} (${isFront ? '前衛' : '後衛'}) の行動</span>
+                    <button class="wiz-btn wiz-btn-gold text-xs py-1 px-2.5" onclick="autoBattleTurn()">⚡ おまかせ攻撃</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <button class="wiz-btn text-sm" ${!isFront?'disabled':''} onclick="setCombatCmd('FIGHT')">⚔ たたかう</button>
+                    <button class="wiz-btn text-sm" ${!actor.knownSpells.length?'disabled':''} onclick="openCombatSpellModal(${nextIdx})">✨ じゅもん</button>
+                    <button class="wiz-btn text-sm" onclick="setCombatCmd('PARRY')">🛡 ぼうぎょ</button>
+                    <button class="wiz-btn text-sm text-sky-300" onclick="setCombatCmd('IDENTIFY')">🔍 しきべつ</button>
+                    <button class="wiz-btn text-sm text-emerald-300" ${!['PRI','BIS','LOR'].includes(actor.class)?'disabled':''} onclick="setCombatCmd('DISPEL')">✝ かいじょ</button>
+                    <button class="wiz-btn wiz-btn-danger text-sm" onclick="setCombatCmd('RUN')">🏃 にげる</button>
+                </div>
+            </div>
+        `;
+    } else {
+        setTimeout(executeCombatTurn, 80);
+        cmdPanel = `<div class="text-center py-4 text-amber-300 animate-pulse-subtle">戦闘処理中...</div>`;
+    }
+
+    vp.innerHTML = `
+        <div class="glass-panel p-4 flex-grow flex flex-col justify-between" id="combat-card">
+            <div class="text-center my-auto py-4">
+                <div class="text-6xl mb-3 drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]">${alive[0]?.icon || '👾'}</div>
+                <div class="text-xl font-bold text-slate-100">${dispName} <span class="text-amber-400">× ${alive.length}</span></div>
+                ${alive.some(e => e.status === 'SLEEP') ? '<div class="text-xs text-sky-300 mt-1">💤 睡眠中の敵がいます</div>' : ''}
+            </div>
+            ${cmdPanel}
+        </div>
+    `;
+}
+
+function setCombatCmd(action, spellKey = null, targetIdx = 0) { GameState.combat.commands.push({ action, spellKey, targetIdx }); renderMainViewport(); }
+
+function openCombatSpellModal(idx) {
+    const actor = getPartyMembers()[idx];
+    const spells = actor.knownSpells.filter(k => SPELLS[k].target !== 'CAMP');
+    openModal(`<h3 class="font-bold text-amber-300 mb-2">${actor.name} の戦闘呪文</h3><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+        ${spells.map(k => {
+            const sp = SPELLS[k]; const left = sp.type === 'MAGE' ? actor.spells.mage[sp.lv-1] : actor.spells.priest[sp.lv-1];
+            return `<button class="wiz-btn text-xs flex justify-between" ${left<=0?'disabled':''} onclick="selectSpellTarget('${k}')"><span>${sp.name}</span><span>残${left}</span></button>`;
+        }).join('')}
+    </div><button class="wiz-btn w-full mt-2 text-xs" onclick="closeModal()">キャンセル</button>`);
+}
+function selectSpellTarget(k) {
+    if (SPELLS[k].target === 'ALLY') {
+        openModal(`<h3 class="font-bold mb-2">対象を選択</h3>${getPartyMembers().map((m, i) => `<button class="wiz-btn w-full mb-1.5 text-sm" onclick="closeModal(); setCombatCmd('SPELL', '${k}', ${i});">${m.name} (${m.hp}/${m.maxHp})</button>`).join('')}`);
+    } else { closeModal(); setCombatCmd('SPELL', k, 0); }
+}
+
+function executeCombatTurn() {
+    const members = getPartyMembers(); const { enemies, commands, isBoss } = GameState.combat;
+    let acBuffParty = 0; let acBuffSelf = {};
+    let actions = [];
+    members.forEach((m, idx) => { if (commands[idx] && commands[idx].action !== 'SKIP') actions.push({ type: 'ALLY', idx, agi: m.stats.agi + rand(1, 10), cmd: commands[idx] }); });
+    enemies.forEach((e, idx) => { if (e.hp > 0) actions.push({ type: 'ENEMY', idx, agi: 10 + rand(1, 10) }); });
+    actions.sort((a, b) => b.agi - a.agi);
+
+    for (let act of actions) {
+        if (enemies.every(e => e.hp <= 0) || !members.some(m => m.status === 'OK' || m.status === 'POISON')) break;
+        if (act.type === 'ALLY') {
+            const c = members[act.idx]; if (c.status !== 'OK' && c.status !== 'POISON') continue;
+            const cmd = act.cmd;
+            if (cmd.action === 'PARRY') acBuffSelf[act.idx] = 2;
+            else if (cmd.action === 'RUN') {
+                if (!isBoss && Math.random() < 0.5 + c.stats.agi * 0.02) { logMsg('逃げ出した！', 'text-amber-300'); setLocation('MAZE'); return; }
+                logMsg('逃げられなかった！', 'text-rose-400');
+            } else if (cmd.action === 'IDENTIFY') {
+                if (Math.random() < 0.5 + c.stats.int * 0.03) { enemies.forEach(e => e.identified = true); logMsg(`正体は「${enemies[0].name}」だ！`, 'text-sky-300'); }
+                else logMsg('正体がわからない。');
+            } else if (cmd.action === 'DISPEL') {
+                const t = enemies.find(e => e.hp > 0);
+                if (t && (t.template.id.includes('UNDEAD') || ['ZOMBIE','WRAITH'].includes(t.template.id)) && Math.random() < 0.6) {
+                    t.hp = 0; logMsg(`${t.name} を浄化した！`, 'text-amber-300');
+                } else logMsg('効果がなかった。');
+            } else if (cmd.action === 'FIGHT') {
+                const t = enemies.find(e => e.hp > 0); if (!t) continue;
+                const wInv = c.inventory.find(i => i.equipped && ITEMS[i.itemId].type === 'WEAPON');
+                const w = wInv ? ITEMS[wInv.itemId] : { dmg: [1, 2], hit: 0 };
+                const hitsMax = Math.max(1, Math.floor((c.lv + 4) / 5));
+                let dmgSum = 0, hits = 0;
+                for (let h = 0; h < hitsMax; h++) {
+                    if (rand(1, 20) + w.hit + Math.floor((c.stats.str - 10) / 3) + Math.floor(c.lv / 2) >= (20 - (t.status==='SLEEP'?10:t.ac))) {
+                        hits++; let d = rand(w.dmg[0], w.dmg[1]) + Math.max(0, Math.floor((c.stats.str - 10) / 2));
+                        if (t.status === 'SLEEP') d *= 2;
+                        dmgSum += d;
+                    }
+                }
+                if (hits > 0) {
+                    AudioSys.hit(); t.hp = Math.max(0, t.hp - dmgSum);
+                    logMsg(`${c.name} の攻撃！ ${dmgSum} ダメージ！`);
+                    if (t.hp === 0) { c.kills++; logMsg(`${t.identified ? t.name : t.unid} を倒した！`, 'text-emerald-300'); }
+                } else { AudioSys.miss(); logMsg(`${c.name} の攻撃は外れた。`); }
+            } else if (cmd.action === 'SPELL') {
+                const sp = SPELLS[cmd.spellKey];
+                if (sp.type === 'MAGE') c.spells.mage[sp.lv-1]--; else c.spells.priest[sp.lv-1]--;
+                AudioSys.spell(); logMsg(`${c.name} の ${sp.name}！`, 'text-sky-300');
+                if (sp.target === 'ALLY') applyHealSpell(cmd.spellKey, cmd.targetIdx);
+                else if (sp.target === 'SELF') acBuffSelf[act.idx] = (acBuffSelf[act.idx] || 0) + (cmd.spellKey==='SOPIC'?4:2);
+                else if (sp.target === 'PARTY') acBuffParty += (cmd.spellKey==='MATU'?2:1);
+                else if (cmd.spellKey === 'KATINO') enemies.forEach(e => { if (e.hp > 0 && Math.random() < 0.75) e.status = 'SLEEP'; });
+                else if (cmd.spellKey === 'MONTINO') enemies.forEach(e => { if (e.hp > 0 && Math.random() < 0.8) e.status = 'SILENCE'; });
+                else {
+                    const dmgMap = { HALITO:[1,8], BADIOS:[1,8], MAHALITO:[4,24], MOLITO:[3,18], DALTO:[6,36], LAHALITO:[6,36], MADALTO:[8,64], TILTOWAIT:[10,150] };
+                    const rng = dmgMap[cmd.spellKey] || [1, 10];
+                    enemies.forEach(e => { if (e.hp > 0) { const d = rand(rng[0], rng[1]); e.hp = Math.max(0, e.hp - d); if (sp.target==='SINGLE') return; } });
+                }
+            }
+        } else {
+            const e = enemies[act.idx]; if (e.hp <= 0) continue;
+            if (e.status === 'SLEEP') { if (Math.random() < 0.3) e.status = 'OK'; continue; }
+            const eName = e.identified ? e.name : e.unid;
+            const front = members.slice(0, 3).filter(m => m.status === 'OK' || m.status === 'POISON');
+            const targets = front.length ? front : members.filter(m => m.status === 'OK' || m.status === 'POISON');
+            if (!targets.length) break;
+            const t = targets[rand(0, targets.length - 1)];
+            const tIdx = members.indexOf(t);
+            const effAc = t.ac - acBuffParty - (acBuffSelf[tIdx] || 0);
+            e.template.atk.forEach(atk => {
+                if (rand(1, 20) + GameState.maze.floor * 2 >= (20 - effAc)) {
+                    AudioSys.damage(); const d = rand(atk[0], atk[1]);
+                    logMsg(`${eName} → ${t.name} に ${d} ダメージ！`, 'text-rose-300');
+                    damageAlly(t, d);
+                }
+            });
+        }
+    }
+
+    renderPartyBar();
+    if (enemies.every(e => e.hp <= 0)) {
+        const expSum = enemies.reduce((s, e) => s + e.template.exp, 0);
+        const alive = members.filter(m => m.status === 'OK' || m.status === 'POISON');
+        const each = Math.floor(expSum / Math.max(1, alive.length));
+        alive.forEach(m => m.exp += each);
+        logMsg(`勝利！ 各自 ${each} EXP 獲得！`, 'text-amber-300 font-bold');
+        if (isBoss) {
+            alive[0].inventory.push({ itemId: 'AMULET_WERDNA', identified: true, equipped: true });
+            openModal(`<h2 class="text-xl font-bold text-amber-300 mb-2">🎉 CONGRATULATIONS!</h2><p class="text-sm mb-4">ワードナを倒し、「ワードナの魔除け」を奪還した！</p><button class="wiz-btn wiz-btn-gold w-full" onclick="closeModal(); setLocation('CASTLE');">城塞へ凱旋する</button>`);
+            return;
+        }
+        setupChest(enemies.reduce((s, e) => s + rand(e.template.gold[0], e.template.gold[1]), 0), GameState.maze.floor);
+        setLocation('CHEST'); return;
+    }
+    if (!members.some(m => m.status === 'OK' || m.status === 'POISON')) {
+        openModal(`<h2 class="text-xl font-bold text-rose-500 mb-2">全滅...</h2><p class="text-sm mb-4">パーティは力尽きた。</p><button class="wiz-btn w-full" onclick="closeModal(); GameState.party=[]; setLocation('CASTLE');">城塞へ戻る</button>`);
+        return;
+    }
+    GameState.combat.commands = []; renderMainViewport();
+}
+
+function damageAlly(c, d) {
+    c.hp = Math.max(0, c.hp - d);
+    if (c.hp === 0) { c.status = 'DEAD'; c.rip++; logMsg(`${c.name} は倒れた！`, 'text-rose-500 font-bold'); }
+}
+
+// ==========================================
+// 9. 宝箱
+// ==========================================
+function setupChest(gold, floor) {
+    const traps = ['NONE', 'POISON_NEEDLE', 'GAS_BOMB', 'EXPLODER', 'TELEPORTER'];
+    const items = [];
+    if (Math.random() < 0.5) {
+        const pool = floor === 1 ? ['SHORT_SWORD','LONG_SWORD','MACE','LEATHER','POTION_DIOS'] : ['LONG_SWORD_1','PLATE_MAIL','HELM','SLAYER_SWORD','MURAMASA'];
+        items.push(pool[rand(0, pool.length - 1)]);
+    }
+    GameState.chest = { trap: traps[rand(0, traps.length - 1)], identified: false, identifiedTrapName: '未調査', gold, items };
+}
+
+function renderChest(vp) {
+    vp.innerHTML = `
+        <div class="glass-panel p-5 flex-grow flex flex-col justify-between text-center">
+            <div class="my-auto py-4">
+                <div class="text-6xl mb-2">🧰</div>
+                <div class="text-lg font-bold text-amber-300">宝箱を発見した！</div>
+                <div class="text-xs text-slate-300 mt-1">罠の状態: <b class="text-white">${GameState.chest.identified ? GameState.chest.identifiedTrapName : '未調査'}</b></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button class="wiz-btn" onclick="inspectChest()">🔍 調べる</button>
+                <button class="wiz-btn wiz-btn-gold" onclick="openDisarmModal()">🔧 解除する</button>
+                <button class="wiz-btn wiz-btn-success" onclick="openChest(false)">✨ 開ける</button>
+                <button class="wiz-btn" onclick="setLocation('MAZE')">立ち去る</button>
+            </div>
+        </div>
+    `;
+}
+
+function inspectChest() {
+    const names = { NONE: '罠なし', POISON_NEEDLE: 'どくばり', GAS_BOMB: 'ガスばくだん', EXPLODER: 'ばくだん', TELEPORTER: 'テレポーター' };
+    GameState.chest.identified = true;
+    GameState.chest.identifiedTrapName = names[GameState.chest.trap];
+    logMsg(`調査結果: ${GameState.chest.identifiedTrapName}`, 'text-sky-300');
+    renderMainViewport();
+}
+function openDisarmModal() {
+    openModal(`<h3 class="font-bold mb-2">解除する罠</h3>
+        ${[['POISON_NEEDLE','どくばり'],['GAS_BOMB','ガスばくだん'],['EXPLODER','ばくだん'],['TELEPORTER','テレポーター']].map(t => `<button class="wiz-btn w-full mb-1.5" onclick="closeModal(); disarmChest('${t[0]}');">${t[1]}</button>`).join('')}
+        <button class="wiz-btn w-full mt-1" onclick="closeModal()">やめる</button>`);
+}
+function disarmChest(guess) {
+    if (GameState.chest.trap === 'NONE' || guess === GameState.chest.trap) { logMsg('罠の解除に成功！', 'text-emerald-400'); openChest(true); }
+    else { logMsg('罠が作動した！', 'text-rose-500'); triggerTrap(getPartyMembers()[0]); }
+}
+function triggerTrap(opener) {
+    AudioSys.trap();
+    const trap = GameState.chest.trap;
+    if (trap === 'POISON_NEEDLE') { opener.status = 'POISON'; logMsg('どくばりだ！', 'text-purple-400'); }
+    else if (trap === 'GAS_BOMB') { getPartyMembers().forEach(m => { if (m.status==='OK') m.status = 'POISON'; }); logMsg('ガスばくだんだ！', 'text-purple-400'); }
+    else if (trap === 'EXPLODER') { getPartyMembers().forEach(m => damageAlly(m, rand(4, 14))); logMsg('ばくだんが爆発した！', 'text-rose-500'); }
+    else if (trap === 'TELEPORTER') { GameState.maze.x = 1; GameState.maze.y = 1; logMsg('入り口へ飛ばされた！', 'text-amber-300'); }
+    openChest(true);
+}
+function openChest(cleared) {
+    if (!cleared && GameState.chest.trap !== 'NONE') { triggerTrap(getPartyMembers()[0]); return; }
+    const alive = getPartyMembers().filter(m => m.status === 'OK' || m.status === 'POISON');
+    if (alive.length && GameState.chest.gold > 0) {
+        const share = Math.floor(GameState.chest.gold / alive.length);
+        alive.forEach(m => m.gold += share);
+        logMsg(`${GameState.chest.gold}GP を手に入れた！`, 'text-amber-300');
+    }
+    GameState.chest.items.forEach(id => {
+        const r = alive.find(m => m.inventory.length < 8);
+        if (r) { r.inventory.push({ itemId: id, identified: false, equipped: false }); logMsg(`?${ITEMS[id].unid} を入手！`, 'text-sky-300'); }
+    });
+    setLocation('MAZE');
+}
+
+// ==========================================
+// 10. モーダル & キーボード & 初期化
+// ==========================================
+function openModal(html) { document.getElementById('modal-content').innerHTML = html; document.getElementById('modal-overlay').classList.remove('hidden'); }
+function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+
+document.addEventListener('keydown', (e) => {
+    if (!document.getElementById('modal-overlay').classList.contains('hidden')) return;
+    if (GameState.location === 'MAZE') {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') moveForward();
+        else if (k === 'a' || e.key === 'ArrowLeft') turnMaze(-1);
+        else if (k === 'd' || e.key === 'ArrowRight') turnMaze(1);
+        else if (k === 's' || e.key === 'ArrowDown') turnMaze(2);
+        else if (k === 'c') openCamp();
+    }
+});
+
+window.addEventListener('resize', () => { if (GameState.location === 'MAZE') drawModernDungeon(); });
+
+window.onload = function() {
+    if (!loadGame()) initDefaultRoster();
+    logMsg('WIZARDRY: 狂王の試練場 (Modern Edition) へようこそ！');
+    setLocation('CASTLE');
+};
+</script>
+<script>
+// PWA: インストール可能なブラウザでは、明示的なボタンから追加できます。
+(() => {
+    let installPrompt = null;
+    const installButton = document.getElementById('pwa-install-button');
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        installButton.hidden = false;
+    });
+    installButton.addEventListener('click', async () => {
+        if (!installPrompt) return;
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        installButton.hidden = true;
+    });
+    window.addEventListener('appinstalled', () => {
+        installButton.hidden = true;
+        installPrompt = null;
+    });
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+    }
+})();
+</script>
+</body>
+</html>
